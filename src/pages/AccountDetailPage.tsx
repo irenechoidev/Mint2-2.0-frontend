@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Receipt } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 import { z } from 'zod'
 import { askAgent } from '@/api/agent'
 import { listAccounts } from '@/api/accounts'
@@ -12,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAppSelector } from '@/store/hooks'
 
@@ -57,7 +60,9 @@ export default function AccountDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['accounts', userId] })
       setOpen(false)
       reset()
+      toast.success('Transaction added')
     },
+    onError: () => toast.error('Failed to add transaction'),
   })
 
   const agentMutation = useMutation({
@@ -136,10 +141,19 @@ export default function AccountDetailPage() {
           </Dialog>
         </div>
 
-        {isLoading && <p className="text-muted-foreground">Loading...</p>}
+        {isLoading && (
+          <div className="flex flex-col gap-2">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </div>
+        )}
 
         {!isLoading && transactions.length === 0 && (
-          <p className="text-muted-foreground">No transactions yet.</p>
+          <div className="flex flex-col items-center justify-center py-12 gap-3 text-muted-foreground">
+            <Receipt className="w-8 h-8" />
+            <p className="text-sm">No transactions yet.</p>
+          </div>
         )}
 
         {transactions.length > 0 && (

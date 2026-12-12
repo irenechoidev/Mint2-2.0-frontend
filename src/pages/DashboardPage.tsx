@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { PlusCircle, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { z } from 'zod'
 import { listAccounts, createAccount } from '@/api/accounts'
 import { Button } from '@/components/ui/button'
@@ -10,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAppDispatch, useAppSelector } from '@/store/hooks'
 import { clearAuth } from '@/store/authSlice'
 
@@ -18,6 +21,19 @@ const schema = z.object({
 })
 
 type FormData = z.infer<typeof schema>
+
+function AccountSkeleton() {
+  return (
+    <Card>
+      <CardHeader className="pb-1">
+        <Skeleton className="h-4 w-32" />
+      </CardHeader>
+      <CardContent>
+        <Skeleton className="h-8 w-24" />
+      </CardContent>
+    </Card>
+  )
+}
 
 export default function DashboardPage() {
   const dispatch = useAppDispatch()
@@ -38,7 +54,9 @@ export default function DashboardPage() {
       queryClient.invalidateQueries({ queryKey: ['accounts', userId] })
       setOpen(false)
       reset()
+      toast.success('Account created')
     },
+    onError: () => toast.error('Failed to create account'),
   })
 
   const {
@@ -65,6 +83,7 @@ export default function DashboardPage() {
           <div className="flex gap-2">
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger render={<Button />}>
+                <PlusCircle className="w-4 h-4 mr-2" />
                 Add Account
               </DialogTrigger>
               <DialogContent>
@@ -89,30 +108,41 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {isLoading && <p className="text-muted-foreground">Loading...</p>}
-
-        {!isLoading && accounts.length === 0 && (
-          <p className="text-muted-foreground">No accounts yet. Add one to get started.</p>
+        {isLoading && (
+          <div className="flex flex-col gap-3">
+            <AccountSkeleton />
+            <AccountSkeleton />
+            <AccountSkeleton />
+          </div>
         )}
 
-        <div className="flex flex-col gap-3">
-          {accounts.map((account) => (
-            <Card
-              key={account.id}
-              className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => navigate(`/${username}/accounts/${account.id}`)}
-            >
-              <CardHeader className="pb-1">
-                <CardTitle className="text-base">{account.name}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-semibold">
-                  ${account.balance.toFixed(2)}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        {!isLoading && accounts.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
+            <Wallet className="w-10 h-10" />
+            <p className="text-sm">No accounts yet. Add one to get started.</p>
+          </div>
+        )}
+
+        {!isLoading && (
+          <div className="flex flex-col gap-3">
+            {accounts.map((account) => (
+              <Card
+                key={account.id}
+                className="cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => navigate(`/${username}/accounts/${account.id}`)}
+              >
+                <CardHeader className="pb-1">
+                  <CardTitle className="text-base">{account.name}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-semibold">
+                    ${account.balance.toFixed(2)}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
