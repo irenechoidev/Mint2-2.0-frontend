@@ -24,6 +24,7 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const userId = useAppSelector((s) => s.auth.userId)!
+  const username = useAppSelector((s) => s.auth.username)!
   const [open, setOpen] = useState(false)
 
   const { data: accounts = [], isLoading } = useQuery({
@@ -99,7 +100,7 @@ export default function DashboardPage() {
             <Card
               key={account.id}
               className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => navigate(`/accounts/${account.id}`)}
+              onClick={() => navigate(`/${username}/accounts/${account.id}`)}
             >
               <CardHeader className="pb-1">
                 <CardTitle className="text-base">{account.name}</CardTitle>

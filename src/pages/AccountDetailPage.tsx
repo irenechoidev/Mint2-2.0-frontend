@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
+import { askAgent } from '@/api/agent'
 import { listAccounts } from '@/api/accounts'
 import { listTransactions, createTransaction } from '@/api/transactions'
 import { Button } from '@/components/ui/button'
@@ -14,19 +15,27 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAppSelector } from '@/store/hooks'
 
-const schema = z.object({
+const transactionSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   amount: z.string().min(1, 'Amount is required').refine((v) => !isNaN(Number(v)), 'Amount must be a number'),
 })
 
-type FormData = z.infer<typeof schema>
+type TransactionFormData = z.infer<typeof transactionSchema>
+
+type ChatMessage = {
+  question: string
+  answer: string
+}
 
 export default function AccountDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const userId = useAppSelector((s) => s.auth.userId)!
+  const username = useAppSelector((s) => s.auth.username)!
   const [open, setOpen] = useState(false)
+  const [question, setQuestion] = useState('')
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([])
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', userId],
@@ -41,8 +50,8 @@ export default function AccountDetailPage() {
     enabled: !!id,
   })
 
-  const mutation = useMutation({
-    mutationFn: ({ title, amount }: FormData) => createTransaction(id!, title, Number(amount)),
+  const transactionMutation = useMutation({
+    mutationFn: ({ title, amount }: TransactionFormData) => createTransaction(id!, title, Number(amount)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions', id] })
       queryClient.invalidateQueries({ queryKey: ['accounts', userId] })
@@ -51,22 +60,35 @@ export default function AccountDetailPage() {
     },
   })
 
+  const agentMutation = useMutation({
+    mutationFn: (q: string) => askAgent(id!, q),
+    onSuccess: (answer) => {
+      setChatHistory((prev) => [...prev, { question, answer }].slice(-5))
+      setQuestion('')
+    },
+  })
+
   const {
     register,
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<FormData>({ resolver: zodResolver(schema) })
+  } = useForm<TransactionFormData>({ resolver: zodResolver(transactionSchema) })
 
-  function onSubmit(data: FormData) {
-    mutation.mutate(data)
+  function onSubmitTransaction(data: TransactionFormData) {
+    transactionMutation.mutate(data)
+  }
+
+  function onAsk() {
+    if (!question.trim()) return
+    agentMutation.mutate(question)
   }
 
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-2xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          <Button variant="outline" size="sm" onClick={() => navigate('/dashboard')}>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/${username}/accounts`)}>
             ← Back
           </Button>
           <h1 className="text-2xl font-semibold">{account?.name ?? 'Account'}</h1>
@@ -91,7 +113,7 @@ export default function AccountDetailPage() {
               <DialogHeader>
                 <DialogTitle>New Transaction</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 mt-2">
+              <form onSubmit={handleSubmit(onSubmitTransaction)} className="flex flex-col gap-4 mt-2">
                 <div className="flex flex-col gap-1">
                   <Label htmlFor="title">Title</Label>
                   <Input id="title" placeholder="e.g. Groceries" {...register('title')} />
@@ -106,8 +128,8 @@ export default function AccountDetailPage() {
                     <p className="text-sm text-destructive">{errors.amount.message}</p>
                   )}
                 </div>
-                <Button type="submit" disabled={mutation.isPending}>
-                  {mutation.isPending ? 'Adding...' : 'Add Transaction'}
+                <Button type="submit" disabled={transactionMutation.isPending}>
+                  {transactionMutation.isPending ? 'Adding...' : 'Add Transaction'}
                 </Button>
               </form>
             </DialogContent>
@@ -142,6 +164,39 @@ export default function AccountDetailPage() {
             </TableBody>
           </Table>
         )}
+
+        <div className="mt-8">
+          <h2 className="text-lg font-medium mb-4">Financial Agent</h2>
+
+          <div className="flex gap-2 mb-4">
+            <Input
+              placeholder="e.g. What are my subscriptions?"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onAsk()}
+            />
+            <Button onClick={onAsk} disabled={agentMutation.isPending || !question.trim()}>
+              {agentMutation.isPending ? 'Thinking...' : 'Ask'}
+            </Button>
+          </div>
+
+          {agentMutation.isError && (
+            <p className="text-sm text-destructive mb-4">Something went wrong. Please try again.</p>
+          )}
+
+          <div className="flex flex-col gap-4">
+            {[...chatHistory].reverse().map((msg, i) => (
+              <Card key={i}>
+                <CardHeader className="pb-1">
+                  <CardTitle className="text-sm text-muted-foreground font-normal">Q: {msg.question}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm whitespace-pre-wrap">{msg.answer}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )
