@@ -13,8 +13,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAppDispatch, useAppSelector } from '@/store/hooks'
-import { clearAuth } from '@/store/authSlice'
+import Navbar from '@/components/Navbar'
+import { useAppSelector } from '@/store/hooks'
 
 const schema = z.object({
   name: z.string().min(1, 'Account name is required'),
@@ -36,7 +36,6 @@ function AccountSkeleton() {
 }
 
 export default function DashboardPage() {
-  const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const userId = useAppSelector((s) => s.auth.userId)!
@@ -70,22 +69,17 @@ export default function DashboardPage() {
     mutation.mutate(data.name)
   }
 
-  function handleLogout() {
-    dispatch(clearAuth())
-    navigate('/login')
-  }
-
   return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen">
+      <Navbar />
+      <div className="max-w-2xl mx-auto p-6">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-semibold">My Accounts</h1>
-          <div className="flex gap-2">
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger render={<Button />}>
-                <PlusCircle className="w-4 h-4 mr-2" />
-                Add Account
-              </DialogTrigger>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger render={<Button />}>
+              <PlusCircle className="w-4 h-4 mr-2" />
+              Add Account
+            </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>New Account</DialogTitle>
@@ -103,9 +97,7 @@ export default function DashboardPage() {
                   </Button>
                 </form>
               </DialogContent>
-            </Dialog>
-            <Button variant="outline" onClick={handleLogout}>Logout</Button>
-          </div>
+          </Dialog>
         </div>
 
         {isLoading && (
