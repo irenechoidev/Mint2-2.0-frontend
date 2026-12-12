@@ -1,23 +1,15 @@
-const BASE_URL = 'http://localhost:8080'
+import axios from 'axios'
+import { store } from '@/store/store'
 
-export async function apiFetch<T>(
-  path: string,
-  options: RequestInit = {},
-  token?: string | null
-): Promise<T> {
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
-  }
+const client = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  headers: { 'Content-Type': 'application/json' },
+})
 
-  const res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
+client.interceptors.request.use((config) => {
+  const token = store.getState().auth.token
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: 'Unknown error' }))
-    throw new Error(error.message ?? 'Request failed')
-  }
-
-  if (res.status === 204) return undefined as T
-  return res.json()
-}
+export default client
