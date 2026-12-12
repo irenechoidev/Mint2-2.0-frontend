@@ -32,9 +32,9 @@ export default function LoginPage() {
   async function onSubmit(data: FormData) {
     try {
       const { token } = await login(data.username, data.password)
-      const { sub: userId } = decodeToken(token)
-      dispatch(setAuth({ token, userId }))
-      navigate('/dashboard')
+      const { sub: userId, username } = decodeToken(token)
+      dispatch(setAuth({ token, userId, username }))
+      navigate(`/${username}/accounts`)
     } catch {
       setError('root', { message: 'Invalid username or password' })
     }

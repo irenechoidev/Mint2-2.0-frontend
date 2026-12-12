@@ -33,9 +33,9 @@ export default function RegisterPage() {
   async function onSubmit(data: FormData) {
     try {
       const { token } = await registerUser(data.email, data.username, data.password)
-      const { sub: userId } = decodeToken(token)
-      dispatch(setAuth({ token, userId }))
-      navigate('/dashboard')
+      const { sub: userId, username } = decodeToken(token)
+      dispatch(setAuth({ token, userId, username }))
+      navigate(`/${username}/accounts`)
     } catch {
       setError('root', { message: 'Registration failed. Please try again.' })
     }

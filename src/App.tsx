@@ -25,7 +25,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route
-              path="/dashboard"
+              path="/:username/accounts"
               element={
                 <ProtectedRoute>
                   <DashboardPage />
@@ -33,7 +33,7 @@ export default function App() {
               }
             />
             <Route
-              path="/accounts/:id"
+              path="/:username/accounts/:id"
               element={
                 <ProtectedRoute>
                   <AccountDetailPage />
