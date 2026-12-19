@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import Navbar from '@/components/Navbar'
 import { useAppSelector } from '@/store/hooks'
 
 const transactionSchema = z.object({
@@ -90,8 +91,9 @@ export default function AccountDetailPage() {
   }
 
   return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen">
+      <Navbar />
+      <div className="max-w-2xl mx-auto p-6">
         <div className="flex items-center gap-3 mb-6">
           <Button variant="outline" size="sm" onClick={() => navigate(`/${username}/accounts`)}>
             ← Back
