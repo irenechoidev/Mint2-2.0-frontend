@@ -51,7 +51,14 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" {...register('email')} />
+              <Input
+                id="email"
+                type="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="email"
+                {...register('email')}
+              />
               {errors.email && (
                 <p className="text-sm text-destructive">{errors.email.message}</p>
               )}
@@ -59,7 +66,13 @@ export default function RegisterPage() {
 
             <div className="flex flex-col gap-1">
               <Label htmlFor="username">Username</Label>
-              <Input id="username" {...register('username')} />
+              <Input
+                id="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="username"
+                {...register('username')}
+              />
               {errors.username && (
                 <p className="text-sm text-destructive">{errors.username.message}</p>
               )}
@@ -67,7 +80,12 @@ export default function RegisterPage() {
 
             <div className="flex flex-col gap-1">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" {...register('password')} />
+              <Input
+                id="password"
+                type="password"
+                autoComplete="new-password"
+                {...register('password')}
+              />
               {errors.password && (
                 <p className="text-sm text-destructive">{errors.password.message}</p>
               )}
