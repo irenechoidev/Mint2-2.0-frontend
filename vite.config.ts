@@ -9,4 +9,11 @@ export default defineConfig({
       '@': `${import.meta.dirname}/src`,
     },
   },
+  server: {
+    proxy: {
+      '/auth': { target: 'http://localhost:8080', changeOrigin: true },
+      '/accounts': { target: 'http://localhost:8080', changeOrigin: true },
+      '/users': { target: 'http://localhost:8080', changeOrigin: true },
+    },
+  },
 })
